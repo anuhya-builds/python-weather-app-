@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Weather App</title>
+  <style>
+    :root {
+      --bg: #f0f4f8;
+      --card: #ffffff;
+      --text: #1a202c;
+      --text-muted: #718096;
+      --border: #e2e8f0;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --detail-bg: #f7fafc;
+      --shadow: 0 4px 24px rgba(0,0,0,0.08);
+      --forecast-bg: #f7fafc;
+    }
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --accent: #60a5fa;
+      --accent-hover: #3b82f6;
+      --detail-bg: #0f172a;
+      --shadow: 0 4px 24px rgba(0,0,0,0.4);
+      --forecast-bg: #0f172a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; transition: background 0.3s, color 0.3s; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+    }
+
+    .topbar {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .app-title {
+      font-size: 1.3rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .theme-toggle {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      padding: 6px 14px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+
+    .card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 2rem;
+      width: 100%;
+      max-width: 560px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 1rem;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 11px 16px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+    input[type="text"]:focus { border-color: var(--accent); }
+    input::placeholder { color: var(--text-muted); }
+
+    .btn {
+      padding: 11px 18px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent);
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--accent-hover); }
+
+    .btn-locate {
+      background: var(--detail-bg);
+      color: var(--text-muted);
+      border: 1.5px solid var(--border);
+      padding: 11px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 1.1rem;
+    }
+    .btn-locate:hover { border-color: var(--accent); color: var(--accent); }
+
+    .error {
+      background: #fff5f5;
+      border: 1px solid #fed7d7;
+      color: #c53030;
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-bottom: 1rem;
+      font-size: 0.9rem;
+    }
+    [data-theme="dark"] .error { background: #2d1515; border-color: #742a2a; color: #fc8181; }
+
+    .weather-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.5rem 0 1rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1.2rem;
+    }
+
+    .weather-left .city { font-size: 1.6rem; font-weight: 700; }
+    .weather-left .country { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0.5rem; }
+    .weather-left .description { font-size: 1rem; color: var(--text-muted); }
+
+    .weather-right { text-align: right; }
+    .weather-right img { width: 80px; height: 80px; }
+    .weather-right .temp { font-size: 3rem; font-weight: 700; line-height: 1; }
+
+    .details-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 1.5rem;
+    }
+
+    .detail-box {
+      background: var(--detail-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .detail-icon { font-size: 1.3rem; }
+    .detail-label { font-size: 0.75rem; color: var(--text-muted); }
+    .detail-val { font-size: 1rem; font-weight: 600; }
+
+    .forecast-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .forecast-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .forecast-day {
+      background: var(--forecast-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+
+    .forecast-day .f-date { font-size: 0.7rem; color: var(--text-muted); margin-bottom: 4px; }
+    .forecast-day img { width: 36px; height: 36px; }
+    .forecast-day .f-max { font-size: 0.9rem; font-weight: 600; }
+    .forecast-day .f-min { font-size: 0.75rem; color: var(--text-muted); }
+
+    .locating-msg {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-bottom: 1rem;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <span class="app-title">🌤 Weather</span>
+    <button class="theme-toggle" onclick="toggleTheme()">
+      <span id="theme-icon">🌙</span>
+      <span id="theme-label">Dark mode</span>
+    </button>
+  </div>
+
+  <div class="card" id="main-card">
+
+    <form method="POST" class="search-row">
+      <input type="text" name="city" id="city-input" placeholder="Search a city..." value="" />
+      <button type="button" class="btn-locate" onclick="getLocation()" title="Use my location">📍</button>
+      <button type="submit" class="btn">Search</button>
+    </form>
+
+    <div class="locating-msg" id="locating-msg">📡 Detecting your location...</div>
+
+    {% if error %}
+      <div class="error">{{ error }}</div>
+    {% endif %}
+
+    <div id="weather-section">
+      {% if weather %}
+      <div class="weather-main">
+        <div class="weather-left">
+          <div class="city">{{ weather.city }}</div>
+          <div class="country">{{ weather.country }}</div>
+          <div class="description">{{ weather.description }}</div>
+        </div>
+        <div class="weather-right">
+          <img src="https://openweathermap.org/img/wn/{{ weather.icon }}@2x.png" alt="{{ weather.description }}"/>
+          <div class="temp">{{ weather.temp }}°C</div>
+        </div>
+      </div>
+
+      <div class="details-grid">
+        <div class="detail-box">
+          <span class="detail-icon">🌡️</span>
+          <div><div class="detail-label">Feels like</div><div class="detail-val">{{ weather.feels_like }}°C</div></div>
+        </div>
+        <div class="detail-box">
+          <span class="detail-icon">💧</span>
+          <div><div class="detail-label">Humidity</div><div class="detail-val">{{ weather.humidity }}%</div></div>
+        </div>
+        <div class="detail-box">
+          <span class="detail-icon">💨</span>
+          <div><div class="detail-label">Wind</div><div class="detail-val">{{ weather.wind }} m/s</div></div>
+        </div>
+        <div class="detail-box">
+          <span class="detail-icon">👁️</span>
+          <div><div class="detail-label">Visibility</div><div class="detail-val">{{ weather.visibility }} km</div></div>
+        </div>
+        <div class="detail-box">
+          <span class="detail-icon">🔵</span>
+          <div><div class="detail-label">Pressure</div><div class="detail-val">{{ weather.pressure }} hPa</div></div>
+        </div>
+      </div>
+
+      {% if forecast %}
+      <div class="forecast-title">5-day forecast</div>
+      <div class="forecast-grid">
+        {% for day in forecast %}
+        <div class="forecast-day">
+          <div class="f-date">{{ day.date[5:] }}</div>
+          <img src="https://openweathermap.org/img/wn/{{ day.icon }}.png" alt="{{ day.description }}"/>
+          <div class="f-max">{{ day.max }}°</div>
+          <div class="f-min">{{ day.min }}°</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% endif %}
+    </div>
+
+  </div>
+
+  <script>
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isDark = html.getAttribute('data-theme') === 'dark';
+      html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      document.getElementById('theme-icon').textContent = isDark ? '🌙' : '☀️';
+      document.getElementById('theme-label').textContent = isDark ? 'Dark mode' : 'Light mode';
+      localStorage.setItem('theme', isDark ? 'light' : 'dark');
+    }
+
+    // Restore saved theme
+    const saved = localStorage.getItem('theme');
+    if (saved === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+      document.getElementById('theme-icon').textContent = '☀️';
+      document.getElementById('theme-label').textContent = 'Light mode';
+    }
+
+    function getLocation() {
+      if (!navigator.geolocation) {
+        alert('Geolocation is not supported by your browser.');
+        return;
+      }
+      document.getElementById('locating-msg').style.display = 'block';
+      navigator.geolocation.getCurrentPosition(async (pos) => {
+        const lat = pos.coords.latitude;
+        const lon = pos.coords.longitude;
+        try {
+          const res = await fetch('/weather-by-location', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ lat, lon })
+          });
+          const data = await res.json();
+          document.getElementById('locating-msg').style.display = 'none';
+          if (data.error) { alert(data.error); return; }
+          renderWeather(data.weather, data.forecast);
+        } catch(e) {
+          alert('Failed to fetch weather for your location.');
+          document.getElementById('locating-msg').style.display = 'none';
+        }
+      }, () => {
+        alert('Unable to retrieve your location. Please allow location access.');
+        document.getElementById('locating-msg').style.display = 'none';
+      });
+    }
+
+    function renderWeather(w, forecast) {
+      let forecastHTML = '';
+      if (forecast && forecast.length) {
+        forecastHTML = `
+          <div class="forecast-title">5-day forecast</div>
+          <div class="forecast-grid">
+            ${forecast.map(d => `
+              <div class="forecast-day">
+                <div class="f-date">${d.date.slice(5)}</div>
+                <img src="https://openweathermap.org/img/wn/${d.icon}.png" alt="${d.description}"/>
+                <div class="f-max">${d.max}°</div>
+                <div class="f-min">${d.min}°</div>
+              </div>
+            `).join('')}
+          </div>`;
+      }
+
+      document.getElementById('weather-section').innerHTML = `
+        <div class="weather-main">
+          <div class="weather-left">
+            <div class="city">${w.city}</div>
+            <div class="country">${w.country}</div>
+            <div class="description">${w.description}</div>
+          </div>
+          <div class="weather-right">
+            <img src="https://openweathermap.org/img/wn/${w.icon}@2x.png" alt="${w.description}"/>
+            <div class="temp">${w.temp}°C</div>
+          </div>
+        </div>
+        <div class="details-grid">
+          <div class="detail-box"><span class="detail-icon">🌡️</span><div><div class="detail-label">Feels like</div><div class="detail-val">${w.feels_like}°C</div></div></div>
+          <div class="detail-box"><span class="detail-icon">💧</span><div><div class="detail-label">Humidity</div><div class="detail-val">${w.humidity}%</div></div></div>
+          <div class="detail-box"><span class="detail-icon">💨</span><div><div class="detail-label">Wind</div><div class="detail-val">${w.wind} m/s</div></div></div>
+          <div class="detail-box"><span class="detail-icon">👁️</span><div><div class="detail-label">Visibility</div><div class="detail-val">${w.visibility} km</div></div></div>
+          <div class="detail-box"><span class="detail-icon">🔵</span><div><div class="detail-label">Pressure</div><div class="detail-val">${w.pressure} hPa</div></div></div>
+        </div>
+        ${forecastHTML}
+      `;
+    }
+  </script>
+</body>
+</html>
